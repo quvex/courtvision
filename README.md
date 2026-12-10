@@ -29,4 +29,25 @@ uv run pytest
 
 ## Data
 
-Nothing under `data/` is committed. See "Getting SportVU data" below.
+Nothing under `data/` is committed.
+
+### Getting SportVU data
+
+The 2015-16 SportVU logs are mirrored on GitHub at
+[linouk23/NBA-Player-Movements](https://github.com/linouk23/NBA-Player-Movements)
+(`data/2016.NBA.Raw.SportVU.Game.Logs/`, 636 games, about 6 MB `.7z` each and about 100 MB
+JSON once extracted). Download and extract a game by its file name:
+
+```bash
+uv run courtvision download-sportvu --game 01.01.2016.CHA.at.TOR --game 01.02.2016.DEN.at.GSW
+# -> data/raw/sportvu/0021500492.json, data/raw/sportvu/0021500504.json
+```
+
+### M1: segment possessions and plot a sample
+
+```bash
+uv run courtvision plot-possessions --config configs/m1_plots.yaml
+# -> experiments/<date>-m1-plots/{config.yaml, summary.json, possession_XX.png}
+```
+
+PNGs are gitignored. The config and summary are committed, so the run is reproducible.
