@@ -1,0 +1,15 @@
+# M1: segment SportVU games into half-court possessions and plot a random sample.
+# Get the games first:
+#   uv run courtvision download-sportvu --game 01.01.2016.CHA.at.TOR --game 01.02.2016.DEN.at.GSW
+name: m1-plots
+seed: 0
+n_plots: 10
+out_root: experiments
+games:
+  - data/raw/sportvu/0021500492.json  # 2016-01-01 CHA @ TOR
+  - data/raw/sportvu/0021500504.json  # 2016-01-02 DEN @ GSW
+segment:
+  min_duration_s: 5.0
+  max_gap_ms: 200
+  shot_clock_reset_s: 1.0
+  fps: 25.0

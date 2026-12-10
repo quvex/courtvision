@@ -17,6 +17,9 @@ def build_parser() -> argparse.ArgumentParser:
     dl = sub.add_parser("download-sportvu", help="download + extract one SportVU game log")
     dl.add_argument("--game", required=True, action="append", help="e.g. 01.01.2016.CHA.at.TOR")
     dl.add_argument("--out", type=Path, default=Path("data/raw/sportvu"))
+
+    pp = sub.add_parser("plot-possessions", help="M1: segment games and plot random possessions")
+    pp.add_argument("--config", type=Path, default=Path("configs/m1_plots.yaml"))
     return parser
 
 
@@ -30,6 +33,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         for game in args.game:
             print(download_game(game, args.out))
+        return 0
+    if args.command == "plot-possessions":
+        from courtvision.viz.possession_plots import run
+
+        print(run(args.config))
         return 0
     return 1  # pragma: no cover - argparse enforces a known command
 
