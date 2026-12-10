@@ -43,7 +43,7 @@ def download_game(game: str, out_dir: Path, *, overwrite: bool = False) -> Path:
     archive = out_dir / url.rsplit("/", 1)[-1]
     if overwrite or not archive.exists():
         tmp = archive.with_suffix(".part")
-        with urllib.request.urlopen(url, timeout=120) as resp, tmp.open("wb") as fh:  # noqa: S310
+        with urllib.request.urlopen(url, timeout=120) as resp, tmp.open("wb") as fh:
             shutil.copyfileobj(resp, fh)
         tmp.replace(archive)
 
