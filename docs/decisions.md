@@ -60,3 +60,19 @@ were taken without you during the 2026-12-10 overnight session.
 - **Decision:** `experiments/<date>-<name>/` commits `config.yaml` and `summary.json`. PNGs are
   gitignored. The M1 runner is a CLI command (`courtvision plot-possessions`) rather than a
   separate `scripts/` file, so there's a single tested entry point inside the package.
+
+## 2026-12-10: M3 feature definitions (Decision made overnight, please review)
+- **Ball handler:** the offensive player nearest the ball, if within 4 ft (2D) and the ball is
+  below 9 ft. Otherwise there's no handler (pass or shot in flight). Handler changes are
+  debounced: runs shorter than 0.2 s are ignored, and the same handler returning after a gap
+  is merged.
+- **Screen-like close approach:** an off-ball offensive player within 4 ft of the ball handler
+  for at least 0.3 s. This ignores defenders, so it catches handoffs and some post entries too.
+  On game 0021500492, 44% of possessions have at least one (4 ft). That rises to 58% / 69% / 84%
+  at 5 / 6 / 8 ft. All thresholds are function parameters, to be tuned against your labels in M3.
+- **Speed:** central-difference velocities at 25 Hz with no smoothing. "Fast" is above 10 ft/s.
+- **Spacing:** mean pairwise offensive distance, convex hull area (own monotone-chain
+  implementation, no scipy dependency), mean and min distance to the basket. All averaged
+  over frames.
+- **Alternatives:** smooth positions (Savitzky-Golay) before differentiating; define screens
+  with the handler's defender (screener between handler-defender and handler).
