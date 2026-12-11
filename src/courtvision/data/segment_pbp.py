@@ -49,6 +49,7 @@ from courtvision.data.sportvu import (
     Span,
     assign_offense,
     clock_running,
+    forward_fill,
     half_of,
     to_possession,
 )
@@ -304,6 +305,7 @@ def segment_possessions(
     good = clock_running(game) & game.valid
     brk = live_break_before(game, cfg)
     control = controlling_team(game, cfg)
+    shot_clock = forward_fill(game.shot_clock)
     seg_cfg = SegmentConfig(fps=cfg.fps, max_gap_ms=cfg.max_gap_ms)
 
     stats: Counter[str] = Counter({f"unresolved_{k}": v for k, v in unresolved.items()})
@@ -354,6 +356,8 @@ def segment_possessions(
                     "halfcourt_entry_frame": str(entry_frame),
                     "offense_vote": str(vote),
                     "offense_vote_agrees": str(vote == b.offense).lower(),
+                    "shot_clock_start": f"{shot_clock[start]:.2f}",
+                    "shot_clock_end": f"{shot_clock[b.end]:.2f}",
                 },
             )
         )

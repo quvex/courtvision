@@ -91,6 +91,8 @@ def test_miss_then_offensive_rebound_gives_two_possessions() -> None:
     assert second.n_frames == 349 - 206 + 1  # starts when pid 2 controls the rebound
     assert second.meta["end_event"] == "made_fg"
     assert second.meta["offense_vote_agrees"] == "true"
+    assert first.meta["shot_clock_start"] == "23.96"  # frame 1; the fixture's clock runs down
+    assert first.meta["shot_clock_end"] == f"{24.0 - 199 * 0.04:.2f}"
     assert result.stats["kept"] == 2
 
 

@@ -29,6 +29,7 @@ from courtvision.data.sportvu import (
     segmentation_summary,
     to_possession,
 )
+from courtvision.data.transition import transition_metrics
 from courtvision.schema import Possession
 
 
@@ -98,6 +99,38 @@ def _game_summary(
             for k, v in Counter(p.offense_team_id for p in possessions).items()
         },
         "direction_inconsistent": direction_inconsistent(possessions),
+        **({"transition": transition_summary(possessions)} if _has_pbp_meta(possessions) else {}),
+    }
+
+
+def _has_pbp_meta(possessions: Sequence[Possession]) -> bool:
+    return bool(possessions) and all("halfcourt_entry_frame" in p.meta for p in possessions)
+
+
+def transition_summary(possessions: Sequence[Possession]) -> dict[str, Any]:
+    """Counts and distributions of the transition metrics (logged only, nothing is filtered)."""
+    rows = [transition_metrics(p) for p in possessions]
+
+    def pct(key: str) -> list[float]:
+        values = np.array([r[key] for r in rows])
+        return [round(float(v), 2) for v in np.nanpercentile(values, [0, 25, 50, 75, 100])]
+
+    return {
+        "n_starts_far": int(sum(r["starts_far"] for r in rows)),
+        "n_quick": int(sum(r["quick"] for r in rows)),
+        "n_shot_clock_reset_inside": int(sum(r["shot_clock_reset_inside"] for r in rows)),
+        "n_proposed_transition": int(sum(r["proposed_transition"] for r in rows)),
+        "proposed_transition_ids": [
+            p.possession_id
+            for p, r in zip(possessions, rows, strict=True)
+            if r["proposed_transition"]
+        ],
+        "n_offense_beyond_40ft_at_start_counts": {
+            str(k): sum(r["n_offense_beyond_40ft_at_start"] == k for r in rows) for k in range(6)
+        },
+        "halfcourt_entry_s_percentiles_0_25_50_75_100": pct("halfcourt_entry_s"),
+        "halfcourt_s_percentiles_0_25_50_75_100": pct("halfcourt_s"),
+        "shot_clock_end_percentiles_0_25_50_75_100": pct("shot_clock_end"),
     }
 
 

@@ -112,3 +112,6 @@ def test_run_with_pbp_segmentation(tmp_path: Path) -> None:
     assert summary["games"][0]["segmentation"]["kept"] == 1.0
     assert summary["plotted"][0]["possession_id"] == 7
     assert summary["plotted"][0]["end_description"] == "Made jumper"
+    transition = summary["games"][0]["transition"]
+    assert transition["n_starts_far"] == 0  # the fixture starts in the half court
+    assert transition["n_offense_beyond_40ft_at_start_counts"]["0"] == 1
