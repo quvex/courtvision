@@ -86,3 +86,29 @@ def test_run_explicit_missing_possession_raises(tmp_path: Path) -> None:
     )
     with pytest.raises(KeyError, match="not found"):
         run(cfg_path, today=dt.date(2026, 1, 2))
+
+
+def test_run_with_pbp_segmentation(tmp_path: Path) -> None:
+    frames = [make_moment(i) for i in range(200)]
+    frames += [make_moment(i, ball_z=12.0) for i in range(200, 206)]
+    game_path = tmp_path / "game.json"
+    game_path.write_text(json.dumps(make_game(frames)))
+    pbp_dir = tmp_path / "pbp"
+    pbp_dir.mkdir()
+    (pbp_dir / "0000000001.csv").write_text(
+        "GAME_ID,EVENTNUM,EVENTMSGTYPE,EVENTMSGACTIONTYPE,PERIOD,PCTIMESTRING,HOMEDESCRIPTION,"
+        "PERSON1TYPE,PLAYER1_ID,PLAYER1_TEAM_ID,PLAYER2_TEAM_ID\n"
+        "0000000001,7,1,1,1,11:31,Made jumper,4,1,100,\n"  # tracking clock at release: 692.04
+    )
+    cfg_path = tmp_path / "cfg.yaml"
+    cfg_path.write_text(
+        f"games: [{game_path}]\nout_root: {tmp_path / 'exp'}\n"
+        f"pbp: {{dir: {pbp_dir}, min_halfcourt_s: 5.0}}\n"
+    )
+    cfg = PlotConfig.from_yaml(cfg_path)
+    assert cfg.pbp_dir == pbp_dir and cfg.pbp.min_halfcourt_s == 5.0
+    summary = json.loads((run(cfg_path, today=dt.date(2026, 1, 2)) / "summary.json").read_text())
+    assert summary["segmenter"] == "pbp"
+    assert summary["games"][0]["segmentation"]["kept"] == 1.0
+    assert summary["plotted"][0]["possession_id"] == 7
+    assert summary["plotted"][0]["end_description"] == "Made jumper"

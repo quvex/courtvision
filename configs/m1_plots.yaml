@@ -1,6 +1,7 @@
-# M1: segment SportVU games into half-court possessions and plot a random sample.
+# M1: segment SportVU games into possessions and plot a random sample.
 # Get the games first:
 #   uv run courtvision download-sportvu --game 01.01.2016.CHA.at.TOR --game 01.02.2016.DEN.at.GSW
+#   uv run courtvision download-pbp --game-id 0021500492 --game-id 0021500504
 name: m1-plots
 seed: 0
 n_plots: 10
@@ -8,6 +9,12 @@ out_root: experiments
 games:
   - data/raw/sportvu/0021500492.json  # 2016-01-01 CHA @ TOR
   - data/raw/sportvu/0021500504.json  # 2016-01-02 DEN @ GSW
+# Play-by-play boundaries (see docs/decisions.md, 2026-12-11). Remove this block to use the
+# geometry segmenter configured under `segment`.
+pbp:
+  dir: data/raw/pbp
+  min_halfcourt_s: 5.0
+  fps: 25.0
 segment:
   min_duration_s: 5.0
   max_gap_ms: 200
