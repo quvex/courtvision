@@ -141,7 +141,7 @@ were taken without you during the 2026-12-10 overnight session.
 - **Alternatives:** random stratified K-fold (rejected: leakage); grouping by team (stricter, but
   with 4 games it leaves too little data per fold).
 
-## 2026-12-11: Transition filter, proposed and not applied (pending your decision)
+## 2026-12-11: Transition filter: none; metrics are logged only (decided 2026-12-11)
 - **Measured on 439 possessions (4 games):**
   - 307 start with at least 3 offensive players more than 40 ft from the basket. Most
     possessions do, because the team still has to bring the ball up after a rebound or a made
@@ -149,8 +149,9 @@ were taken without you during the 2026-12-10 overnight session.
   - 33 end within 8 s of gaining control.
   - **0** do both. The 5 s half-court minimum already removes them: to qualify, the team would
     have to cross from more than 40 ft out in under 3 s.
-- **Proposal:** no extra transition filter. The logged metrics (`data/transition.py`,
-  `summary.json` → `transition`) stay available if labelling shows otherwise.
+- **Decision:** no transition filter. The metrics (`data/transition.py`, `summary.json` →
+  `transition`) are logged for information only. Revisit only if labelling shows transition plays
+  getting through.
 - **Shot clock is unreliable** for this. It reads 24 the whole time in some possessions, and
   in 44/439 it resets inside the possession. I checked those 44:
   - most are inbound plays, where the inbounder counts as "in control" before the clock resets;
