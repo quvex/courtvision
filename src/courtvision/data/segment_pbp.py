@@ -381,6 +381,7 @@ def segment_possessions(
                     "end_event": b.kind,
                     "end_eventnum": str(b.event.eventnum),
                     "end_description": b.event.description,
+                    "end_player_id": str(b.event.player1_id or ""),
                     "halfcourt_entry_frame": str(entry_frame),
                     "offense_vote": str(vote),
                     "offense_vote_agrees": str(vote == b.offense).lower(),

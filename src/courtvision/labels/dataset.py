@@ -23,7 +23,7 @@ from courtvision.labels.session import SessionConfig
 from courtvision.labels.store import possession_key
 from courtvision.schema import Possession
 
-CACHE_VERSION = 1  # bump when the cached format or the segmentation code changes
+CACHE_VERSION = 2  # bump when the cached format or the segmentation code changes
 
 
 @dataclass(frozen=True)
