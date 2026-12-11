@@ -202,6 +202,13 @@ def clock_running(game: RawGame) -> BoolArray:
     return running
 
 
+def forward_fill(values: FloatArray) -> FloatArray:
+    """Replace each NaN with the last finite value before it (leading NaNs stay NaN)."""
+    idx = np.where(np.isfinite(values), np.arange(len(values)), 0)
+    np.maximum.accumulate(idx, out=idx)
+    return values[idx]  # leading NaNs map to index 0, which is itself NaN
+
+
 def break_before(game: RawGame, cfg: SegmentConfig) -> BoolArray:
     """True at frame i if a span may not continue from frame i-1 into frame i."""
     n = game.n_frames
@@ -210,8 +217,9 @@ def break_before(game: RawGame, cfg: SegmentConfig) -> BoolArray:
         return brk
     period_change = game.period[1:] != game.period[:-1]
     gap = np.diff(game.unix_ms) > cfg.max_gap_ms
+    # Forward-fill NaN shot clocks first: a reset seen as 14.5 -> NaN -> 23.6 must still count.
     with np.errstate(invalid="ignore"):
-        reset = np.diff(game.shot_clock) > cfg.shot_clock_reset_s
+        reset = np.diff(forward_fill(game.shot_clock)) > cfg.shot_clock_reset_s
     lineup_change = np.any(game.player_ids[1:] != game.player_ids[:-1], axis=1)
     brk[1:] = period_change | gap | reset | lineup_change
     return brk
