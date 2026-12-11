@@ -37,6 +37,8 @@ class PlotConfig:
     n_plots: int = 10
     out_root: Path = Path("experiments")
     segment: SegmentConfig = field(default_factory=SegmentConfig)
+    # If non-empty, plot exactly these (game_id, possession_id) pairs instead of a random sample.
+    explicit: list[tuple[str, int]] = field(default_factory=list)
 
     @classmethod
     def from_yaml(cls, path: Path) -> PlotConfig:
@@ -48,6 +50,7 @@ class PlotConfig:
             n_plots=int(raw.get("n_plots", 10)),
             out_root=Path(raw.get("out_root", "experiments")),
             segment=SegmentConfig(**raw.get("segment", {})),
+            explicit=[(str(e["game"]), int(e["possession_id"])) for e in raw.get("explicit", [])],
         )
 
 
@@ -92,6 +95,19 @@ def _game_summary(
     }
 
 
+def _choose(cfg: PlotConfig, possessions: Sequence[Possession]) -> list[int]:
+    """Indices to plot: the ``explicit`` list in config order, else a seeded random sample."""
+    if cfg.explicit:
+        index = {(p.game_id, p.possession_id): i for i, p in enumerate(possessions)}
+        missing = [key for key in cfg.explicit if key not in index]
+        if missing:
+            raise KeyError(f"possessions not found: {missing}")
+        return [index[key] for key in cfg.explicit]
+    rng = np.random.default_rng(cfg.seed)
+    k = min(cfg.n_plots, len(possessions))
+    return sorted(rng.choice(len(possessions), size=k, replace=False).tolist())
+
+
 def run(config_path: Path, *, today: dt.date | None = None) -> Path:
     """Run the M1 plotting experiment and return the output directory."""
     import matplotlib
@@ -115,9 +131,7 @@ def run(config_path: Path, *, today: dt.date | None = None) -> Path:
         summaries.append(_game_summary(game, poss, segmentation_summary(game, spans)))
         all_poss.extend((p, game.players) for p in poss)
 
-    rng = np.random.default_rng(cfg.seed)
-    k = min(cfg.n_plots, len(all_poss))
-    chosen = sorted(rng.choice(len(all_poss), size=k, replace=False).tolist())
+    chosen = _choose(cfg, [p for p, _ in all_poss])
     plotted = []
     for j, idx in enumerate(chosen):
         p, names = all_poss[idx]

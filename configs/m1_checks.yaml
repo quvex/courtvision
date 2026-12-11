@@ -1,0 +1,18 @@
+# Review checks (items 6 and 7): plot specific possessions from the geometry segmenter.
+#   492/3 and 504/134: offense disagrees with the half's attack direction.
+#   504/120: Barton starts on the half-court line (missed 26' three, Q3 0:31).
+name: m1-checks
+seed: 0
+out_root: experiments
+games:
+  - data/raw/sportvu/0021500492.json  # 2016-01-01 CHA @ TOR
+  - data/raw/sportvu/0021500504.json  # 2016-01-02 DEN @ GSW
+segment:
+  min_duration_s: 5.0
+  max_gap_ms: 200
+  shot_clock_reset_s: 1.0
+  fps: 25.0
+explicit:
+  - {game: "0021500492", possession_id: 3}
+  - {game: "0021500504", possession_id: 134}
+  - {game: "0021500504", possession_id: 120}
