@@ -157,7 +157,7 @@ def run(config_path: Path, *, today: dt.date | None = None) -> Path:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    from courtvision.viz.court import plot_possession
+    from courtvision.viz.court import figure_size, needs_full_court, plot_possession
 
     cfg = PlotConfig.from_yaml(config_path)
     out = cfg.out_root / f"{(today or dt.date.today()).isoformat()}-{cfg.name}"
@@ -184,7 +184,9 @@ def run(config_path: Path, *, today: dt.date | None = None) -> Path:
     plotted = []
     for j, idx in enumerate(chosen):
         p, names = all_poss[idx]
-        fig, ax = plt.subplots(figsize=(7, 7.6))
+        fig, ax = plt.subplots(
+            figsize=figure_size(p, width_in=7.0 if not needs_full_court(p) else 10.0)
+        )
         plot_possession(p, ax, names=names)
         fig.tight_layout()
         fig.savefig(out / f"possession_{j:02d}.png", dpi=120)
