@@ -160,3 +160,36 @@ were taken without you during the 2026-12-10 overnight session.
   - the rest are rebounds, where the reset lags the rebound by a fraction of a second.
   - None is a merged possession: every nearby missed shot was resolved as its own boundary.
   So elapsed time is used, not the shot clock.
+
+## 2026-12-11: Labelling rules for edge cases (decided)
+- **Decision:**
+  1. An action still counts if the shot comes **up to one pass** after it.
+  2. **Pick-and-pop** is pick-and-roll (tag `pop`).
+  3. **Spain pick-and-roll** is pick-and-roll (tag `spain`).
+  4. **Isolation** requires the handler to hold the ball for about 3 s or more, with no screen
+     and teammates spaced away. A quick catch-and-drive (under about 3 s, no screen) is
+     **other** (tag `closeout`).
+  5. A **fake handoff** where the handler keeps the ball and uses the screen is pick-and-roll
+     (tag `fake-dho`).
+- **Tags:** edge cases are tagged in the note field with the exact tags `pop`, `spain`,
+  `fake-dho` and `closeout`. `label-stats` counts each tag.
+- **Why:** closeout attacks look different in tracking data from true isolations, and keeping
+  them out keeps the isolation class clean. The tags keep the sub-types visible, so a class can
+  be split later without relabelling.
+- **Alternatives:** separate labels for pick-and-pop and closeouts (rejected: smaller classes
+  with about 300 possessions); quick drives counted as isolation (rejected: blurs the class).
+
+## 2026-12-11: Labelling tool design (approved)
+- **Decision:**
+  - A matplotlib window (`courtvision label`).
+  - An append-only `data/labels/labels.csv` with columns
+    `possession_id, label, unsure, kind, timestamp, note`, flushed and fsynced after every write.
+  - A seeded order mixed across games, saved in `data/labels/order.json`.
+  - After every 100 labels, 10 rechecks drawn from labelled possessions, **excluding the 50 most
+    recently labelled**.
+  - `h` toggles the ball-handler ring, because handler detection can be wrong.
+- **Why:**
+  - Append-only means quitting never loses work.
+  - `possession_id = <game_id>_<end EVENTNUM>` stays stable when segmentation changes.
+  - Rechecks measure the labeller's own consistency, which is a ceiling for any model.
+    Excluding recent ones avoids recall instead of re-judgement.
