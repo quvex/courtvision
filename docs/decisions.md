@@ -124,7 +124,9 @@ were taken without you during the 2026-12-10 overnight session.
 ## 2026-12-11: Dataset: four games, keep the 5 s minimum (reviewed)
 - **Decision:** keep the 5 s half-court minimum and add two games for team variety rather than
   lowering it. Games: CHA@TOR `0021500492`, DEN@GSW `0021500504`, SAS@DET `0021500570`
-  (2016-01-12), OKC@HOU `0021500049` (2015-11-02). Possessions: 108 + 129 + 110 + 92 = **439**.
+  (2016-01-12), OKC@HOU `0021500049` (2015-11-02). Possessions: 108 + 129 + 111 + 91 = **439**.
+  (Counts updated after treating "Poss Lost Ball" steals as live-ball turnovers. The
+  full kept/dropped breakdown is in `docs/data_report.md`.)
 - **Why:** shorter windows are mostly early offense or broken plays, which would blur the labels.
   Opponents were chosen to avoid teams already in the data.
 - **Notes:** the mirror's `01.14.2016.CLE.at.SAS.7z` is an empty archive (4 of 636 are), so SAS@DET

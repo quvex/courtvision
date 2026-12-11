@@ -83,7 +83,7 @@ open experiments/2026-12-10-m1-plots/
 - `fix(data)`: shot-clock resets across NaN values are now detected (504 Q4 8:50).
 - PBP download, parser and segmenter. `configs/m1_plots.yaml` now uses PBP boundaries:
   237 possessions, 0 direction inconsistencies, 1 offense-vote disagreement.
-- Added SAS@DET `0021500570` and OKC@HOU `0021500049`: 108 + 129 + 110 + 92 = 439 possessions.
+- Added SAS@DET `0021500570` and OKC@HOU `0021500049`: 108 + 129 + 111 + 91 = 439 possessions.
   All splits are grouped by game from now on.
 - B4: transition metrics logged in `summary.json`. The proposed flag catches 0/439, because the 5 s
   minimum already removes transition. I recommend no extra filter.
