@@ -79,10 +79,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "label-stats":
         from courtvision.labels.dataset import LabelConfig
+        from courtvision.labels.rule_labels import read_rule_labels
         from courtvision.labels.stats import summarize
         from courtvision.labels.store import LabelStore
 
-        print(summarize(LabelStore(LabelConfig.from_yaml(args.config).labels_path).rows))
+        lcfg = LabelConfig.from_yaml(args.config)
+        rules = {k: r.label for k, r in read_rule_labels(lcfg.rule_labels_path).items()}
+        print(summarize(LabelStore(lcfg.labels_path).rows, rules or None))
         return 0
     if args.command == "data-report":
         from courtvision.data.report import write_report
