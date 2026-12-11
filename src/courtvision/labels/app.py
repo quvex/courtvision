@@ -13,11 +13,12 @@ ring · ``t`` note · ``q`` quit.
 from __future__ import annotations
 
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
 from courtvision.labels.dataset import PossessionInfo
+from courtvision.labels.rules import RuleResult
 from courtvision.labels.session import Item, Session
 from courtvision.labels.taxonomy import DISPLAY, LABEL_KEYS
 from courtvision.viz.animate import Playback, format_clock, game_clock_at
@@ -27,6 +28,18 @@ KEY_HELP = (
     "u unsure  t note  space play/pause  ←/→ step  [ ] speed  r replay  "
     "n skip  b back  h handler ring  q quit"
 )
+
+
+FLASH_S = 1.2  # how long the rule's answer stays up after you label
+
+
+@dataclass(frozen=True)
+class Flash:
+    """The rule labeller's answer, shown briefly *after* you answered (never before)."""
+
+    text: str
+    agree: bool
+    shown_at: float
 
 
 @dataclass
@@ -42,6 +55,10 @@ class Controller:
     quit: bool = False
     playback: Playback | None = None
     message: str = ""
+    rule_labels: Mapping[str, RuleResult] = field(default_factory=dict)
+    show_rule: bool = True  # config: show_rule_after_label
+    clock: Callable[[], float] = time.monotonic
+    flash: Flash | None = None
     _shown: Item | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
@@ -84,8 +101,20 @@ class Controller:
         if key in LABEL_KEYS and self.item is not None:
             label = LABEL_KEYS[key]
             kind = "recheck" if self.item.is_recheck else "label"
-            self.session.label(label, unsure=self.unsure, note=self.note)
+            rule = self.rule_labels.get(self.item.possession_id)
+            self.session.label(
+                label, unsure=self.unsure, note=self.note, rule_label=rule.label if rule else ""
+            )
             self.message = f"saved {kind}: {DISPLAY[label]}" + (" (unsure)" if self.unsure else "")
+            self.flash = None
+            if rule is not None and self.show_rule:
+                agree = rule.label == label
+                verdict = "same" if agree else "DIFFERENT"
+                text = (
+                    f"last possession: you {DISPLAY[label]}, rule {DISPLAY[rule.label]} "
+                    f"({verdict}) \u2014 {rule.reason}"
+                )
+                self.flash = Flash(text, agree, self.clock())
             return self._changed()
         if key == "u":
             self.unsure = not self.unsure
@@ -116,6 +145,12 @@ class Controller:
             elif key == "r":
                 pb.restart()
         return False
+
+    def active_flash(self) -> Flash | None:
+        """The rule flash while it's still within ``FLASH_S`` of the answer, else None."""
+        if self.flash is not None and self.clock() - self.flash.shown_at < FLASH_S:
+            return self.flash
+        return None
 
     def submit_note(self, text: str) -> None:
         self.note = text.strip()
@@ -177,6 +212,16 @@ def run_app(controller: Controller) -> None:  # pragma: no cover - GUI wiring, t
     fig.text(0.02, 0.02, KEY_HELP, fontsize=8, va="bottom", color="#555555")
     note_ax = fig.add_axes((0.62, 0.885, 0.36, 0.04))
     note_box = TextBox(note_ax, "note ", initial="")
+    banner = fig.text(
+        0.5,
+        0.875,
+        "",
+        fontsize=12,
+        ha="center",
+        va="center",
+        weight="bold",
+        bbox={"boxstyle": "round,pad=0.4", "fc": "white", "ec": "none"},
+    )
     state: dict[str, Any] = {"ax": None, "anim": None, "t": time.monotonic()}
 
     def build() -> None:
@@ -198,6 +243,13 @@ def run_app(controller: Controller) -> None:  # pragma: no cover - GUI wiring, t
         if anim is not None and pb is not None:
             anim.show_handler = controller.show_handler
             anim.draw_frame(pb.frame)
+        flash = controller.active_flash()
+        banner.set_visible(flash is not None)
+        if flash is not None:
+            banner.set_text(flash.text)
+            box = banner.get_bbox_patch()
+            if box is not None:
+                box.set_facecolor("#d8f0d8" if flash.agree else "#ffd9b3")
         header.set_text(controller.header())
         status.set_text(controller.status())
         fig.canvas.draw_idle()
@@ -245,6 +297,11 @@ def run_app(controller: Controller) -> None:  # pragma: no cover - GUI wiring, t
 def launch(config_path: Any) -> int:  # pragma: no cover - GUI entry point
     """Load possessions for ``config_path`` and open the labelling window."""
     from courtvision.labels.dataset import LabelConfig, load_possessions
+    from courtvision.labels.rule_labels import (
+        compute_rule_labels,
+        read_rule_labels,
+        write_rule_labels,
+    )
     from courtvision.labels.session import load_order
     from courtvision.labels.store import LabelStore
 
@@ -253,7 +310,14 @@ def launch(config_path: Any) -> int:  # pragma: no cover - GUI entry point
     possessions = load_possessions(cfg)
     order = load_order(cfg.order_path, list(possessions), cfg.session.seed)
     session = Session(order, LabelStore(cfg.labels_path), cfg.session)
+    rules = read_rule_labels(cfg.rule_labels_path)
+    if set(possessions) - set(rules):
+        print(f"computing rule labels -> {cfg.rule_labels_path}")
+        rules = compute_rule_labels(possessions)
+        write_rule_labels(cfg.rule_labels_path, rules)
     print(f"{len(possessions)} possessions, {session.n_labelled} labelled -> {cfg.labels_path}")
-    run_app(Controller(session, possessions))
+    run_app(
+        Controller(session, possessions, rule_labels=rules, show_rule=cfg.show_rule_after_label)
+    )
     print(f"saved: {session.n_labelled} labelled in {cfg.labels_path}")
     return 0

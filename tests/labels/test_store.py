@@ -61,3 +61,25 @@ def test_rejects_unknown_label_or_kind() -> None:
         row("a", "horns")
     with pytest.raises(ValueError):
         row("a", "other", kind="guess")
+
+
+def test_rule_label_column_round_trip(tmp_path: Path) -> None:
+    store = LabelStore(tmp_path / "l.csv")
+    store.append(LabelRow("g_1", "handoff", False, "label", "t", "", rule_label="pick_and_roll"))
+    assert LabelStore(tmp_path / "l.csv").rows[0].rule_label == "pick_and_roll"
+    with pytest.raises(ValueError, match="rule label"):
+        LabelRow("g_1", "handoff", False, "label", "t", "", rule_label="zone")
+
+
+def test_old_header_is_upgraded_with_backup(tmp_path: Path) -> None:
+    path = tmp_path / "l.csv"
+    old = "possession_id,label,unsure,kind,timestamp,note\ng_1,other,1,label,t,pop\n"
+    path.write_text(old)
+    store = LabelStore(path)
+    assert path.with_suffix(".csv.bak").read_text() == old
+    assert path.read_text().splitlines() == [
+        "possession_id,label,unsure,kind,timestamp,note,rule_label",
+        "g_1,other,1,label,t,pop,",
+    ]
+    store.append(LabelRow("g_2", "isolation", False, "label", "t", "", rule_label="isolation"))
+    assert [r.rule_label for r in LabelStore(path).rows] == ["", "isolation"]

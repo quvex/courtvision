@@ -8,6 +8,7 @@ from feature_helpers import make_possession, still
 
 from courtvision.labels.app import Controller
 from courtvision.labels.dataset import LabelConfig, PossessionInfo
+from courtvision.labels.rules import RuleResult
 from courtvision.labels.session import Session, SessionConfig
 from courtvision.labels.store import LabelStore
 
@@ -135,3 +136,45 @@ def test_label_config_from_yaml(tmp_path: Path) -> None:
     assert cfg.session.seed == 3 and cfg.session.recheck_every == 50
     assert cfg.session.recheck_exclude_recent == 50 and cfg.labels_path == Path("x.csv")
     assert np.isclose(cfg.pbp.fps, 25.0)
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.t = 100.0
+
+    def __call__(self) -> float:
+        return self.t
+
+
+def _ruled(tmp_path: Path, show: bool = True) -> tuple[Controller, FakeClock]:
+    infos = _infos()
+    clock = FakeClock()
+    rules = {k: RuleResult("pick_and_roll", "screen by X") for k in infos}
+    session = Session(sorted(infos), LabelStore(tmp_path / "l.csv"), SessionConfig())
+    return Controller(session, infos, rule_labels=rules, show_rule=show, clock=clock), clock
+
+
+def test_rule_is_hidden_before_and_flashed_after_answer(tmp_path: Path) -> None:
+    c, clock = _ruled(tmp_path)
+    assert c.active_flash() is None
+    assert "pick" not in c.header() + c.status()  # never shown before answering
+    c.on_key("2")
+    flash = c.active_flash()
+    assert flash is not None and not flash.agree
+    assert flash.text.startswith("last possession: you isolation, rule pick-and-roll (DIFFERENT)")
+    assert "screen by X" in flash.text
+    assert c.session.store.rows[0].rule_label == "pick_and_roll"  # stored with my label
+    clock.t += 1.0
+    assert c.active_flash() is not None
+    clock.t += 0.5
+    assert c.active_flash() is None
+    c.on_key("1")
+    flash = c.active_flash()
+    assert flash is not None and flash.agree
+
+
+def test_rule_flash_can_be_switched_off_but_is_still_stored(tmp_path: Path) -> None:
+    c, _ = _ruled(tmp_path, show=False)
+    c.on_key("4")
+    assert c.active_flash() is None
+    assert c.session.store.rows[0].rule_label == "pick_and_roll"

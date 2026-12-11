@@ -123,13 +123,23 @@ class Session:
         self.current = self.next_item()
         return self.current
 
-    def label(self, label: str, *, unsure: bool = False, note: str = "") -> Item | None:
+    def label(
+        self, label: str, *, unsure: bool = False, note: str = "", rule_label: str = ""
+    ) -> Item | None:
         """Save a label (or a recheck answer) for the current item and move on."""
         if self.current is None:
             return None
         kind = "recheck" if self.current.is_recheck else "label"
         self.store.append(
-            LabelRow(self.current.possession_id, label, unsure, kind, now_iso(), note.strip())
+            LabelRow(
+                self.current.possession_id,
+                label,
+                unsure,
+                kind,
+                now_iso(),
+                note.strip(),
+                rule_label,
+            )
         )
         return self.advance()
 

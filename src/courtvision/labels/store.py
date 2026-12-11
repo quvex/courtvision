@@ -13,13 +13,14 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import os
+import shutil
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 from courtvision.labels.taxonomy import LABELS
 
-FIELDS = ("possession_id", "label", "unsure", "kind", "timestamp", "note")
+FIELDS = ("possession_id", "label", "unsure", "kind", "timestamp", "note", "rule_label")
 KINDS = ("label", "recheck")
 
 
@@ -31,10 +32,13 @@ class LabelRow:
     kind: str
     timestamp: str  # ISO 8601, UTC
     note: str = ""
+    rule_label: str = ""  # what the rule labeller said (shown only after answering); "" if none
 
     def __post_init__(self) -> None:
         if self.label not in LABELS:
             raise ValueError(f"unknown label {self.label!r}")
+        if self.rule_label and self.rule_label not in LABELS:
+            raise ValueError(f"unknown rule label {self.rule_label!r}")
         if self.kind not in KINDS:
             raise ValueError(f"unknown kind {self.kind!r}")
 
@@ -54,6 +58,23 @@ class LabelStore:
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
         self.rows: list[LabelRow] = list(read_rows(self.path)) if self.path.exists() else []
+        if self.path.exists():
+            self._upgrade_header()
+
+    def _upgrade_header(self) -> None:
+        """Rewrite a file written before a column was added (keeps a ``.bak`` copy)."""
+        with self.path.open(newline="") as fh:
+            header = next(csv.reader(fh), [])
+        if tuple(header) == FIELDS:
+            return
+        backup = self.path.with_suffix(self.path.suffix + ".bak")
+        shutil.copy2(self.path, backup)
+        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
+        with tmp.open("w", newline="") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(FIELDS)
+            writer.writerows(_as_csv(r) for r in self.rows)
+        os.replace(tmp, self.path)
 
     def append(self, row: LabelRow) -> None:
         new_file = not self.path.exists()
@@ -62,9 +83,7 @@ class LabelStore:
             writer = csv.writer(fh)
             if new_file:
                 writer.writerow(FIELDS)
-            writer.writerow(
-                [row.possession_id, row.label, int(row.unsure), row.kind, row.timestamp, row.note]
-            )
+            writer.writerow(_as_csv(row))
             fh.flush()
             os.fsync(fh.fileno())
         self.rows.append(row)
@@ -89,6 +108,18 @@ class LabelStore:
         return [r for r in self.rows if r.kind == "recheck"]
 
 
+def _as_csv(row: LabelRow) -> list[str]:
+    return [
+        row.possession_id,
+        row.label,
+        str(int(row.unsure)),
+        row.kind,
+        row.timestamp,
+        row.note,
+        row.rule_label,
+    ]
+
+
 def read_rows(path: Path) -> Iterable[LabelRow]:
     with Path(path).open(newline="") as fh:
         for raw in csv.DictReader(fh):
@@ -99,4 +130,5 @@ def read_rows(path: Path) -> Iterable[LabelRow]:
                 kind=raw["kind"],
                 timestamp=raw["timestamp"],
                 note=raw.get("note") or "",
+                rule_label=raw.get("rule_label") or "",
             )
