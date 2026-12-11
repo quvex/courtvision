@@ -128,7 +128,7 @@ def plot_possession(
     court, and the axes grow to include out-of-bounds positions.
     """
     draw_half_court(ax, full=needs_full_court(possession))
-    _fit_limits(ax, possession)
+    fit_limits(ax, possession)
     for track in possession.tracks:
         offense = track.team_id == possession.offense_team_id
         color = OFFENSE_COLOR if offense else DEFENSE_COLOR
@@ -180,7 +180,7 @@ def plot_possession(
     return ax
 
 
-def _fit_limits(ax: Axes, possession: Possession, pad: float = 1.0) -> None:
+def fit_limits(ax: Axes, possession: Possession, pad: float = 1.0) -> None:
     """Grow the axis limits so no player or ball position is clipped."""
     pts = possession.positions().reshape(-1, 2)
     if possession.ball is not None:
