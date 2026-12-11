@@ -45,6 +45,8 @@ class LabelConfig:
     session: SessionConfig = field(default_factory=SessionConfig)
     labels_path: Path = Path("data/labels/labels.csv")
     order_path: Path = Path("data/labels/order.json")
+    rule_labels_path: Path = Path("data/labels/rule_labels.csv")
+    show_rule_after_label: bool = True
     cache_dir: Path = Path("data/interim/possessions")
 
     @classmethod
@@ -59,6 +61,8 @@ class LabelConfig:
             labels_path=Path(raw.get("labels_path", "data/labels/labels.csv")),
             order_path=Path(raw.get("order_path", "data/labels/order.json")),
             cache_dir=Path(raw.get("cache_dir", "data/interim/possessions")),
+            rule_labels_path=Path(raw.get("rule_labels_path", "data/labels/rule_labels.csv")),
+            show_rule_after_label=bool(raw.get("show_rule_after_label", True)),
         )
 
 

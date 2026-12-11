@@ -25,6 +25,9 @@ def build_parser() -> argparse.ArgumentParser:
     lb = sub.add_parser("label", help="M2: open the labelling window")
     lb.add_argument("--config", type=Path, default=Path("configs/m2_labels.yaml"))
 
+    rl = sub.add_parser("rule-label", help="M2: run the rule-based labeller (Baseline 0)")
+    rl.add_argument("--config", type=Path, default=Path("configs/m2_labels.yaml"))
+
     ls = sub.add_parser("label-stats", help="M2: label counts, note tags and self-consistency")
     ls.add_argument("--config", type=Path, default=Path("configs/m2_labels.yaml"))
 
@@ -58,6 +61,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         from courtvision.labels.app import launch
 
         return launch(args.config)
+    if args.command == "rule-label":
+        from collections import Counter
+
+        from courtvision.labels.dataset import LabelConfig, load_possessions
+        from courtvision.labels.rule_labels import compute_rule_labels, write_rule_labels
+        from courtvision.labels.taxonomy import DISPLAY, LABELS
+
+        lcfg = LabelConfig.from_yaml(args.config)
+        results = compute_rule_labels(load_possessions(lcfg))
+        write_rule_labels(lcfg.rule_labels_path, results)
+        counts = Counter(r.label for r in results.values())
+        for label in LABELS:
+            k = counts[label]
+            print(f"  {DISPLAY[label]:16s} {k:4d}  {100 * k / max(len(results), 1):5.1f}%")
+        print(f"{len(results)} possessions -> {lcfg.rule_labels_path}")
+        return 0
     if args.command == "label-stats":
         from courtvision.labels.dataset import LabelConfig
         from courtvision.labels.stats import summarize

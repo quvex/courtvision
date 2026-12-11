@@ -17,4 +17,6 @@ session:
   recheck_exclude_recent: 50  # never recheck one of the 50 most recently labelled
 labels_path: data/labels/labels.csv
 order_path: data/labels/order.json
+rule_labels_path: data/labels/rule_labels.csv  # `courtvision rule-label` (Baseline 0)
+show_rule_after_label: true  # flash the rule's label for ~1 s after each answer, never before
 cache_dir: data/interim/possessions
