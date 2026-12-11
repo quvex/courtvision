@@ -9,9 +9,9 @@ were taken without you during the 2026-12-10 overnight session.
 - **Why:** faster installs and CI, smaller lock file, fewer mypy stubs to fight.
 - **Alternatives:** add the whole stack now (pandas/polars too).
 
-## 2026-12-10: Coordinate normalisation (Decision made overnight, please review)
-- **Decision:** every `Possession` is mirrored so the offense attacks the left basket at
-  (5.25, 25) ft. Half-court possessions therefore live in x ∈ [0, 47].
+## 2026-12-10: Coordinate normalisation (approved 2026-12-11)
+- **Decision:** every `Possession` is normalised (rotated, see below) so the offense attacks the
+  left basket at (5.25, 25) ft. Half-court frames therefore live in x ∈ [0, 47].
 - **Why:** features (distance to basket, side of floor) and plots become direction-independent.
 - **Alternatives:** keep raw coordinates and store attack direction as a flag.
 
@@ -19,7 +19,7 @@ were taken without you during the 2026-12-10 overnight session.
 - **Decision:** hooks call `uv run ruff/mypy` instead of pulling hook repos.
 - **Why:** one source of tool versions (`uv.lock`); no network needed on commit.
 
-## 2026-12-10: Half-court possession definition (Decision made overnight, please review)
+## 2026-12-10: Half-court possession definition (superseded 2026-12-11, see play-by-play boundaries)
 - **Decision:** a possession is a maximal run of 25 Hz frames where (a) there is exactly one
   ball and 5 v 5 players, (b) the game clock is running, (c) the ball and all 10 players are on
   the same side of half court (x < 47 or x > 47), and (d) none of these happen: period change,
@@ -33,7 +33,7 @@ were taken without you during the 2026-12-10 overnight session.
 - **Alternatives:** join the play-by-play (`EVENTMSGTYPE`) to get exact possession boundaries
   and outcomes. That's more exact and needs another data source.
 
-## 2026-12-10: Offense assignment (Decision made overnight, please review)
+## 2026-12-10: Offense assignment (superseded 2026-12-11: offense now comes from play-by-play)
 - **Decision:** offense = the team of the player nearest the ball in the majority of frames.
 - **Why:** simple and it works. In 332/334 spans the offense attacks the same basket as the
   rest of that team's possessions in the same half (`direction_inconsistent` in `summary.json`).
@@ -45,7 +45,7 @@ were taken without you during the 2026-12-10 overnight session.
 - **Why:** SportVU events overlap (each moment appears about 3x). `game_clock` repeats while the
   clock is stopped, so deduping on it would merge distinct dead-ball frames (80k vs 70k frames).
 
-## 2026-12-10: Right-side possessions are rotated, not mirrored (Decision made overnight, please review)
+## 2026-12-10: Right-side possessions are rotated, not mirrored (approved 2026-12-11)
 - **Decision:** possessions attacking the x=94 basket are rotated 180 degrees (x -> 94-x,
   y -> 50-y).
 - **Why:** a rotation keeps the offense's left and right wings consistent (relevant for
@@ -56,12 +56,13 @@ were taken without you during the 2026-12-10 overnight session.
   `SegmentConfig.fps`. Resampling uses linear interpolation on wall-clock time.
 - **Alternatives:** downsample to 5-10 Hz for speed. Easy to change later per experiment.
 
-## 2026-12-10: Experiment outputs
-- **Decision:** `experiments/<date>-<name>/` commits `config.yaml` and `summary.json`. PNGs are
-  gitignored. The M1 runner is a CLI command (`courtvision plot-possessions`) rather than a
+## 2026-12-10: Experiment outputs (updated 2026-12-11)
+- **Decision:** `experiments/<date>-<name>/` holds `config.yaml`, `summary.json` and PNGs. Since
+  2026-12-11 the whole `experiments/` folder is gitignored (`chore: ignore experiments output`);
+  configs under `configs/` plus the seed are what make a run reproducible. The M1 runner is a CLI command (`courtvision plot-possessions`) rather than a
   separate `scripts/` file, so there's a single tested entry point inside the package.
 
-## 2026-12-10: M3 feature definitions (Decision made overnight, please review)
+## 2026-12-10: M3 feature definitions (reviewed 2026-12-11; screen threshold replaced, see below)
 - **Ball handler:** the offensive player nearest the ball, if within 4 ft (2D) and the ball is
   below 9 ft. Otherwise there's no handler (pass or shot in flight). Handler changes are
   debounced: runs shorter than 0.2 s are ignored, and the same handler returning after a gap
@@ -76,3 +77,35 @@ were taken without you during the 2026-12-10 overnight session.
   over frames.
 - **Alternatives:** smooth positions (Savitzky-Golay) before differentiating; define screens
   with the handler's defender (screener between handler-defender and handler).
+
+## 2026-12-11: Possession boundaries from play-by-play (reviewed)
+- **Decision:** possession boundaries come from the play-by-play (PBP) events. Tracking is used
+  only to refine the exact frame and to validate.
+  - **End:** shot release (made or missed field goal), turnover, any foul, or end of period.
+    Nothing after the end is kept.
+  - **Start:** the previous boundary (rebound, made basket, turnover, foul, jump ball, period
+    start). Backcourt frames are kept, and `meta["halfcourt_entry_frame"]` marks the first frame
+    with all 5 offensive players past half court.
+  - **Offensive rebound:** the missed shot ends the possession. The putback is a new candidate.
+  - **Minimum length:** 5 s, measured from half-court entry to the end.
+  - **Offense:** the team of the PBP actor. The old "nearest to the ball" vote is kept as a
+    validation flag.
+- **Why:** the geometry segmenter merged two possessions when the shot-clock reset was missed
+  (2/334 cases, a frozen shot clock and a NaN shot clock). PBP also gives the outcome and a stable
+  possession id. Ending at the release keeps rebounds and transition out of the labelled window.
+- **Alternatives:** keep the geometry segmenter (kept as the fallback when no PBP exists, with
+  the NaN bug fixed); treat an offensive rebound as the same possession (NBA box-score
+  convention); end only on shooting and offensive fouls.
+
+## 2026-12-11: Continuous screen features (reviewed)
+- **Decision:** drop the hard 4 ft screen threshold. Use the minimum teammate distance to the
+  ball handler and the time spent within 4, 6 and 8 ft. The classifier learns the cutoff from labels.
+- **Why:** the 4 ft count was very sensitive to the threshold (44% → 84% of possessions from
+  4 ft to 8 ft).
+
+## 2026-12-11: M2 label set (reviewed)
+- **Decision:** six labels: pick-and-roll, isolation, post-up, handoff, off-ball screen, other.
+  Rule: label the main action that leads to the shot (or the turnover or foul that ends the
+  possession). Details are in `docs/labelling_guide.md`.
+- **Alternatives:** the README's longer list (horns, floppy). Those are sets, and their final
+  action usually falls into one of the six.
