@@ -90,4 +90,9 @@ open experiments/2026-12-10-m1-plots/
 - B5: light-to-dark paths, full court when there are backcourt frames, axes no longer clip.
 - `fix(features)`: features use only the half-court part of each possession.
 - B6: continuous screen features. 18 features, all finite on 439 possessions, about 10 s to extract.
-- Next: M2 labelling tool + `docs/labelling_guide.md` (Part C of the plan).
+- Drop report: `docs/data_report.md` (`courtvision data-report`). We keep 439/1026 candidates (42.8%).
+- Labelling guide agreed (5 edge cases decided, note tags `pop`, `spain`, `fake-dho`, `closeout`).
+- **M2 tool done:** `courtvision label` and `courtvision label-stats`. Simulated end to end on the
+  439 real possessions: 105 labels, a recheck block after 100 (excluding the 50 most recent),
+  quit and resume mid-block. **Not yet tried interactively in the macOS window**; that needs a
+  human at the keyboard.
