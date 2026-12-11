@@ -96,6 +96,13 @@ were taken without you during the 2026-12-10 overnight session.
 - **Alternatives:** keep the geometry segmenter (kept as the fallback when no PBP exists, with
   the NaN bug fixed); treat an offensive rebound as the same possession (NBA box-score
   convention); end only on shooting and offensive fouls.
+- **Implementation notes:** boundaries are matched on a clock window, not on SportVU `eventId`.
+  The tracking clock is 0-8 s ahead of the PBP clock (median 2.4 s over 191 shots), and SportVU
+  events overlap too much for `eventId` to be reliable. Shot releases are found for 189/191
+  shots. A foul with no clock stop within 1.5 s (e.g. a dead-ball technical) is not a boundary.
+- **Result on 2 games:** 237 possessions (108 + 129), against 334 from the geometry segmenter.
+  The 5 s minimum drops 178 short candidates. It would keep 297 at 3 s, 272 at 4 s, 208 at 6 s.
+  Offense disagrees with the nearest-to-ball vote in 1/237. Direction inconsistencies: 0.
 
 ## 2026-12-11: Continuous screen features (reviewed)
 - **Decision:** drop the hard 4 ft screen threshold. Use the minimum teammate distance to the

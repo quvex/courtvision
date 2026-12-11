@@ -76,3 +76,11 @@ open experiments/2026-12-10-m1-plots/
   (see the threshold sweep in decisions.md).
 - Final verification: `uv sync --locked`, format, lint, mypy and pytest (66 passed, 95% coverage)
   and `pre-commit run --all-files` all pass.
+
+## 2026-12-11: review follow-ups (branch `m2-labelling`)
+- Items 6-9 answered (see the plan summary in the conversation). Plots of 492/3, 504/134 and
+  504/120 on the old segmenter: `uv run courtvision plot-possessions --config configs/m1_checks.yaml`.
+- `fix(data)`: shot-clock resets across NaN values are now detected (504 Q4 8:50).
+- PBP download, parser and segmenter. `configs/m1_plots.yaml` now uses PBP boundaries:
+  237 possessions, 0 direction inconsistencies, 1 offense-vote disagreement.
+- Next: B4 transition metrics, B5 gradient plots, B6 continuous screen features, then M2.
