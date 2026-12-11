@@ -126,3 +126,13 @@ were taken without you during the 2026-12-10 overnight session.
 - **Notes:** the mirror's `01.14.2016.CLE.at.SAS.7z` is an empty archive (4 of 636 are), so SAS@DET
   replaced it. OKC@HOU has many tracking gaps (17 gaps of more than 5 s of game clock), so 38 PBP
   boundaries fall in gaps and are skipped. That's why it gives fewer possessions.
+
+## 2026-12-11: Train/test and cross-validation splits are grouped by game (reviewed)
+- **Decision:** every train/test split and every cross-validation fold is grouped by `game_id`
+  (e.g. `GroupKFold` / leave-one-game-out). Never split randomly across possessions.
+- **Why:** possessions from the same game share teams, lineups, sets and tracking calibration, so
+  a random split leaks information and inflates accuracy.
+- **How to apply:** split helpers take `groups = [p.game_id for p in possessions]`. With 4 games,
+  M3 uses leave-one-game-out (4 folds) and reports per-fold scores, not just the mean.
+- **Alternatives:** random stratified K-fold (rejected: leakage); grouping by team (stricter, but
+  with 4 games it leaves too little data per fold).
