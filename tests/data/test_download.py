@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 
-from courtvision.data.download import game_url, is_safe_member, pbp_url
+from courtvision.data.download import download_game, game_url, is_safe_member, pbp_url
 
 
 def test_game_url() -> None:
@@ -40,3 +42,13 @@ def test_pbp_url() -> None:
 def test_pbp_url_rejects_bad_ids(bad: str) -> None:
     with pytest.raises(ValueError):
         pbp_url(bad)
+
+
+def test_empty_archive_is_removed_with_clear_error(tmp_path: Path) -> None:
+    py7zr = pytest.importorskip("py7zr")
+    archive = tmp_path / "01.14.2016.CLE.at.SAS.7z"
+    with py7zr.SevenZipFile(archive, mode="w"):
+        pass  # the mirror has a few 32-byte archives like this
+    with pytest.raises(ValueError, match="empty in the mirror"):
+        download_game("01.14.2016.CLE.at.SAS", tmp_path)  # archive exists, so no download
+    assert not archive.exists()

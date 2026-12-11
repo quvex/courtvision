@@ -58,6 +58,9 @@ def download_game(game: str, out_dir: Path, *, overwrite: bool = False) -> Path:
         if unsafe:
             raise ValueError(f"refusing to extract unsafe archive members: {unsafe}")
         json_names = [n for n in names if n.endswith(".json")]
+        if not names:
+            archive.unlink()  # so a retry downloads again instead of reusing the empty file
+            raise ValueError(f"{archive.name} is empty in the mirror; pick another game")
         if len(json_names) != 1:
             raise ValueError(f"expected exactly one JSON in {archive.name}, found {json_names}")
         z.extract(path=out_dir, targets=json_names)

@@ -36,11 +36,13 @@ Nothing under `data/` is committed.
 The 2015-16 SportVU logs are mirrored on GitHub at
 [linouk23/NBA-Player-Movements](https://github.com/linouk23/NBA-Player-Movements)
 (`data/2016.NBA.Raw.SportVU.Game.Logs/`, 636 games, about 6 MB `.7z` each and about 100 MB
-JSON once extracted). Download and extract a game by its file name:
+JSON once extracted). A few archives in the mirror are empty (e.g. `01.14.2016.CLE.at.SAS`).
+Download and extract a game by its file name:
 
 ```bash
-uv run courtvision download-sportvu --game 01.01.2016.CHA.at.TOR --game 01.02.2016.DEN.at.GSW
-# -> data/raw/sportvu/0021500492.json, data/raw/sportvu/0021500504.json
+uv run courtvision download-sportvu --game 01.01.2016.CHA.at.TOR --game 01.02.2016.DEN.at.GSW \
+  --game 01.12.2016.SAS.at.DET --game 11.02.2015.OKC.at.HOU
+# -> data/raw/sportvu/{0021500492,0021500504,0021500570,0021500049}.json
 ```
 
 ### Getting play-by-play
@@ -51,8 +53,9 @@ same games, mirrored at
 (`data/events/<game_id>.csv`, about 80 KB each):
 
 ```bash
-uv run courtvision download-pbp --game-id 0021500492 --game-id 0021500504
-# -> data/raw/pbp/0021500492.csv, data/raw/pbp/0021500504.csv
+uv run courtvision download-pbp --game-id 0021500492 --game-id 0021500504 \
+  --game-id 0021500570 --game-id 0021500049
+# -> data/raw/pbp/<game_id>.csv
 ```
 
 ### M1: segment possessions and plot a sample
