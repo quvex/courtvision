@@ -1,0 +1,20 @@
+# M2: hand-label possessions into six play types (see docs/labelling_guide.md).
+#   uv run courtvision label --config configs/m2_labels.yaml
+# Labels are appended to labels_path after every key press; quitting never loses work.
+games:
+  - data/raw/sportvu/0021500492.json  # 2016-01-01 CHA @ TOR
+  - data/raw/sportvu/0021500504.json  # 2016-01-02 DEN @ GSW
+  - data/raw/sportvu/0021500570.json  # 2016-01-12 SAS @ DET
+  - data/raw/sportvu/0021500049.json  # 2015-11-02 OKC @ HOU
+pbp:
+  dir: data/raw/pbp
+  min_halfcourt_s: 5.0
+  fps: 25.0
+session:
+  seed: 0                     # order of possessions (mixed across games) and recheck picks
+  recheck_every: 100          # a consistency block after every 100 labels ...
+  recheck_n: 10               # ... of 10 possessions shown again without the earlier label
+  recheck_exclude_recent: 50  # never recheck one of the 50 most recently labelled
+labels_path: data/labels/labels.csv
+order_path: data/labels/order.json
+cache_dir: data/interim/possessions

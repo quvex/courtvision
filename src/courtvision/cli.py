@@ -22,6 +22,9 @@ def build_parser() -> argparse.ArgumentParser:
     dp.add_argument("--game-id", required=True, action="append", help="e.g. 0021500504")
     dp.add_argument("--out", type=Path, default=Path("data/raw/pbp"))
 
+    lb = sub.add_parser("label", help="M2: open the labelling window")
+    lb.add_argument("--config", type=Path, default=Path("configs/m2_labels.yaml"))
+
     dr = sub.add_parser("data-report", help="table of kept / dropped play-by-play candidates")
     dr.add_argument("--config", type=Path, default=Path("configs/m1_plots.yaml"))
     dr.add_argument("--out", type=Path, default=Path("docs/data_report.md"))
@@ -48,6 +51,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         for game_id in args.game_id:
             print(download_pbp(game_id, args.out))
         return 0
+    if args.command == "label":
+        from courtvision.labels.app import launch
+
+        return launch(args.config)
     if args.command == "data-report":
         from courtvision.data.report import write_report
         from courtvision.viz.possession_plots import PlotConfig
