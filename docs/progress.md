@@ -76,3 +76,26 @@ open experiments/2026-12-10-m1-plots/
   (see the threshold sweep in decisions.md).
 - Final verification: `uv sync --locked`, format, lint, mypy and pytest (66 passed, 95% coverage)
   and `pre-commit run --all-files` all pass.
+
+## 2026-12-11: review follow-ups (branch `m2-labelling`)
+- Items 6-9 answered (see the plan summary in the conversation). Plots of 492/3, 504/134 and
+  504/120 on the old segmenter: `uv run courtvision plot-possessions --config configs/m1_checks.yaml`.
+- `fix(data)`: shot-clock resets across NaN values are now detected (504 Q4 8:50).
+- PBP download, parser and segmenter. `configs/m1_plots.yaml` now uses PBP boundaries:
+  237 possessions, 0 direction inconsistencies, 1 offense-vote disagreement.
+- Added SAS@DET `0021500570` and OKC@HOU `0021500049`: 108 + 129 + 111 + 91 = 439 possessions.
+  All splits are grouped by game from now on.
+- B4: transition metrics logged in `summary.json`. The proposed flag catches 0/439, because the 5 s
+  minimum already removes transition. I recommend no extra filter.
+- B5: light-to-dark paths, full court when there are backcourt frames, axes no longer clip.
+- `fix(features)`: features use only the half-court part of each possession.
+- B6: continuous screen features. 18 features, all finite on 439 possessions, about 10 s to extract.
+- Drop report: `docs/data_report.md` (`courtvision data-report`). We keep 439/1026 candidates (42.8%).
+- Labelling guide agreed (5 edge cases decided, note tags `pop`, `spain`, `fake-dho`, `closeout`).
+- **M2 tool done:** `courtvision label` and `courtvision label-stats`. Simulated end to end on the
+  439 real possessions: 105 labels, a recheck block after 100 (excluding the 50 most recent),
+  quit and resume mid-block. **Not yet tried interactively in the macOS window**; that needs a
+  human at the keyboard.
+- **Rule-based auto-labeller (Baseline 0):** `courtvision rule-label`. On 439 possessions it gives
+  pick-and-roll 160, other 188, off-ball screen 35, isolation 30, post-up 21, handoff 5. It
+  flashes after each answer in the labelling tool and is compared in `label-stats`.

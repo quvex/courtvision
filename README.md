@@ -36,11 +36,26 @@ Nothing under `data/` is committed.
 The 2015-16 SportVU logs are mirrored on GitHub at
 [linouk23/NBA-Player-Movements](https://github.com/linouk23/NBA-Player-Movements)
 (`data/2016.NBA.Raw.SportVU.Game.Logs/`, 636 games, about 6 MB `.7z` each and about 100 MB
-JSON once extracted). Download and extract a game by its file name:
+JSON once extracted). A few archives in the mirror are empty (e.g. `01.14.2016.CLE.at.SAS`).
+Download and extract a game by its file name:
 
 ```bash
-uv run courtvision download-sportvu --game 01.01.2016.CHA.at.TOR --game 01.02.2016.DEN.at.GSW
-# -> data/raw/sportvu/0021500492.json, data/raw/sportvu/0021500504.json
+uv run courtvision download-sportvu --game 01.01.2016.CHA.at.TOR --game 01.02.2016.DEN.at.GSW \
+  --game 01.12.2016.SAS.at.DET --game 11.02.2015.OKC.at.HOU
+# -> data/raw/sportvu/{0021500492,0021500504,0021500570,0021500049}.json
+```
+
+### Getting play-by-play
+
+Possession boundaries (shot, turnover, foul) and offense come from the NBA play-by-play for the
+same games, mirrored at
+[sealneaward/nba-movement-data](https://github.com/sealneaward/nba-movement-data)
+(`data/events/<game_id>.csv`, about 80 KB each):
+
+```bash
+uv run courtvision download-pbp --game-id 0021500492 --game-id 0021500504 \
+  --game-id 0021500570 --game-id 0021500049
+# -> data/raw/pbp/<game_id>.csv
 ```
 
 ### M1: segment possessions and plot a sample
@@ -51,3 +66,40 @@ uv run courtvision plot-possessions --config configs/m1_plots.yaml
 ```
 
 PNGs are gitignored. The config and summary are committed, so the run is reproducible.
+
+### Data report
+
+```bash
+uv run courtvision data-report   # -> docs/data_report.md: kept / dropped possessions per game and reason
+```
+
+### M2: label possessions
+
+Read `docs/labelling_guide.md` first. Then:
+
+```bash
+uv run courtvision label         # opens the labelling window (config: configs/m2_labels.yaml)
+uv run courtvision rule-label    # rule-based labels (Baseline 0) -> data/labels/rule_labels.csv
+uv run courtvision label-stats   # label counts, unsure rate, note tags, recheck consistency,
+                                 # agreement with the rules
+```
+
+| Key | Action |
+|---|---|
+| `1`-`6` | pick-and-roll, isolation, post-up, handoff, off-ball screen, other (saves and moves on) |
+| `u` | toggle "unsure" for this label |
+| `t` | type a note (Enter saves, Esc cancels); tags: `pop`, `spain`, `fake-dho`, `closeout` |
+| `space` / `←` `→` (`shift` = 10) | play/pause / step frames |
+| `[` `]` / `r` | speed 0.5x, 1x, 2x / replay |
+| `n` / `b` | skip (it comes back next session) / back to the previous possession |
+| `h` | toggle the ball-handler ring (handler detection can be wrong) |
+| `q` | quit; every label is already saved |
+
+- Labels are appended to `data/labels/labels.csv` (`possession_id, label, unsure, kind, timestamp,
+  note`) after every key press, so quitting never loses work. Relabelling appends a new row; the
+  latest one counts.
+- The order is shuffled across games with a fixed seed and saved in `data/labels/order.json`.
+- After each answer, the rule labeller's label and reason flash for about 1 s (never before you
+  answer); it is stored in the `rule_label` column.
+- After every 100 labels, 10 earlier possessions (not among the 50 most recent) come back
+  without your earlier label, as a consistency check (`kind = recheck`).

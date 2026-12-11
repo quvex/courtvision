@@ -85,3 +85,20 @@ def test_track_rejects_bad_shape_and_inf() -> None:
 def test_nan_allowed_for_missing() -> None:
     t = Track(1, 1, np.array([[np.nan, np.nan], [1.0, 2.0]]))
     assert t.n_frames == 2
+
+
+def test_slice_frames() -> None:
+    p = _possession(start_game_clock=100.0, meta={"k": "v"})
+    part = p.slice_frames(1, 3)
+    assert part.n_frames == 2
+    np.testing.assert_array_equal(part.tracks[0].xy, p.tracks[0].xy[1:3])
+    assert part.ball is not None and part.ball.shape == (2, 3)
+    assert part.start_game_clock == pytest.approx(99.5)  # 1 frame at 2 fps
+    part.meta["k"] = "changed"
+    assert p.meta["k"] == "v"  # meta is copied
+
+
+@pytest.mark.parametrize(("start", "stop"), [(-1, 2), (2, 2), (0, 5)])
+def test_slice_frames_rejects_bad_ranges(start: int, stop: int) -> None:
+    with pytest.raises(IndexError):
+        _possession().slice_frames(start, stop)

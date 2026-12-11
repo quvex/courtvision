@@ -21,6 +21,7 @@ def make_moment(
     ball_carrier: int = 1,
     drop_ball: bool = False,
     home_pids: list[int] | None = None,
+    ball_z: float = 4.0,
 ) -> list[Any]:
     """Frame i: all players spread around x=side_x, the ball on ``ball_carrier``."""
     gc = 700.0 - i * DT_MS / 1000 if game_clock is None else game_clock
@@ -33,7 +34,7 @@ def make_moment(
         rows.append([AWAY, pid, side_x + k + 1, 12.0 + 5 * k, 0.0])
     if not drop_ball:
         carrier = next(r for r in rows if r[1] == ball_carrier)
-        rows.insert(0, [-1, -1, carrier[2] + 0.1, carrier[3], 4.0])
+        rows.insert(0, [-1, -1, carrier[2] + 0.1, carrier[3], ball_z])
     return [period, T0 + i * DT_MS, gc, sc, None, rows]
 
 

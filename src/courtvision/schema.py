@@ -7,14 +7,16 @@ Coordinate convention
 ---------------------
 * Units are feet. ``x`` runs along the court length (0..94), ``y`` across it (0..50).
 * Every ``Possession`` is normalised so the offense attacks the basket at
-  ``(BASKET_X_FT, BASKET_Y_FT)``, the left end of the court. This keeps half-court
-  possessions in ``x`` from about 0 to 47.
+  ``(BASKET_X_FT, BASKET_Y_FT)``, the left end of the court (a 180-degree rotation for
+  possessions attacking the right basket). Half-court play lives in ``x`` from about 0 to 47;
+  possessions that keep backcourt frames (play-by-play segmentation) reach up to 94, and
+  ``meta["halfcourt_entry_frame"]`` marks where half-court play begins.
 * Missing observations are ``NaN``. A track always has one row per frame.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from numpy.typing import NDArray
@@ -133,6 +135,22 @@ class Possession:
         if not tracks:
             return np.empty((self.n_frames, 0, 2), dtype=np.float64)
         return np.stack([t.xy for t in tracks], axis=1)
+
+    def slice_frames(self, start: int, stop: int | None = None) -> Possession:
+        """Frames ``[start, stop)`` as a new possession. ``start_game_clock`` moves with ``start``;
+        ``meta`` is copied unchanged."""
+        stop = self.n_frames if stop is None else stop
+        if not 0 <= start < stop <= self.n_frames:
+            raise IndexError(f"bad frame range [{start}, {stop}) for {self.n_frames} frames")
+        return replace(
+            self,
+            tracks=tuple(replace(t, xy=t.xy[start:stop]) for t in self.tracks),
+            ball=None if self.ball is None else self.ball[start:stop],
+            start_game_clock=(
+                None if self.start_game_clock is None else self.start_game_clock - start / self.fps
+            ),
+            meta=dict(self.meta),
+        )
 
     def frame(self, i: int) -> Frame:
         if not -self.n_frames <= i < self.n_frames:

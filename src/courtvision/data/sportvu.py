@@ -179,6 +179,11 @@ def load_game(path: Path) -> RawGame:
 # ---------------------------------------------------------------------- segmentation
 
 
+def half_of(period: int) -> int:
+    """Teams switch baskets at halftime: periods 1-2 -> half 1, 3-4 -> 2, each OT its own."""
+    return 1 if period <= 2 else 2 if period <= 4 else period - 2
+
+
 def court_side(game: RawGame) -> IntArray:
     """Per frame: LEFT if ball and all 10 players have x < 47, RIGHT if all > 47, else MIXED."""
     xs = np.concatenate([game.xy[:, :, 0], game.ball[:, :1]], axis=1)  # (N, 11)
@@ -202,6 +207,13 @@ def clock_running(game: RawGame) -> BoolArray:
     return running
 
 
+def forward_fill(values: FloatArray) -> FloatArray:
+    """Replace each NaN with the last finite value before it (leading NaNs stay NaN)."""
+    idx = np.where(np.isfinite(values), np.arange(len(values)), 0)
+    np.maximum.accumulate(idx, out=idx)
+    return values[idx]  # leading NaNs map to index 0, which is itself NaN
+
+
 def break_before(game: RawGame, cfg: SegmentConfig) -> BoolArray:
     """True at frame i if a span may not continue from frame i-1 into frame i."""
     n = game.n_frames
@@ -210,8 +222,9 @@ def break_before(game: RawGame, cfg: SegmentConfig) -> BoolArray:
         return brk
     period_change = game.period[1:] != game.period[:-1]
     gap = np.diff(game.unix_ms) > cfg.max_gap_ms
+    # Forward-fill NaN shot clocks first: a reset seen as 14.5 -> NaN -> 23.6 must still count.
     with np.errstate(invalid="ignore"):
-        reset = np.diff(game.shot_clock) > cfg.shot_clock_reset_s
+        reset = np.diff(forward_fill(game.shot_clock)) > cfg.shot_clock_reset_s
     lineup_change = np.any(game.player_ids[1:] != game.player_ids[:-1], axis=1)
     brk[1:] = period_change | gap | reset | lineup_change
     return brk
@@ -267,13 +280,22 @@ def _resample(t_src: FloatArray, values: FloatArray, t_dst: FloatArray) -> Float
 
 
 def to_possession(
-    game: RawGame, span: Span, possession_id: int, cfg: SegmentConfig | None = None
+    game: RawGame,
+    span: Span,
+    possession_id: int,
+    cfg: SegmentConfig | None = None,
+    *,
+    offense: int | None = None,
+    meta: Mapping[str, str] | None = None,
 ) -> Possession:
     """Convert a span into a :class:`Possession` resampled to ``cfg.fps``.
 
     Right-side spans are rotated 180 degrees about the centre of the court (``x -> 94 - x``,
     ``y -> 50 - y``) so the offense always attacks the left basket. A rotation, unlike a
     mirror, keeps the offense's left and right sides the same.
+
+    ``offense`` overrides the nearest-to-ball vote (:func:`assign_offense`), and ``meta`` is merged
+    into the possession's metadata.
     """
     cfg = cfg or SegmentConfig()
     sl = slice(span.start, span.stop)
@@ -289,7 +311,8 @@ def to_possession(
         ball[:, 0] = COURT_LENGTH_FT - ball[:, 0]
         ball[:, 1] = COURT_WIDTH_FT - ball[:, 1]
 
-    offense = assign_offense(game, span)
+    if offense is None:
+        offense = assign_offense(game, span)
     team_ids = game.team_ids[span.start]
     defense_candidates = {int(t) for t in team_ids} - {offense}
     defense = defense_candidates.pop()
@@ -315,6 +338,7 @@ def to_possession(
             "source": "sportvu",
             "side": "left" if span.side == LEFT else "right",
             "start_unix_ms": str(int(game.unix_ms[span.start])),
+            **(meta or {}),
         },
     )
 

@@ -17,6 +17,7 @@ from courtvision.data.sportvu import (
     Span,
     assign_offense,
     court_side,
+    forward_fill,
     load_possessions,
     parse_game,
     segment_half_court,
@@ -73,6 +74,23 @@ def test_split_on_shot_clock_reset() -> None:
     moments += [make_moment(i, shot_clock=24.0 - (i - 60) * 0.04) for i in range(60, 120)]
     spans = segment_half_court(parse_game(make_game(moments)), _cfg())
     assert [(s.start, s.stop) for s in spans] == [(1, 60), (60, 120)]
+
+
+def test_split_on_shot_clock_reset_hidden_by_nan() -> None:
+    # 0021500504 Q4 8:50: the shot clock went 14.49 -> NaN -> 23.58 at a defensive rebound.
+    moments = [make_moment(i) for i in range(60)]
+    for i in (60, 61):
+        moments.append(make_moment(i))
+        moments[-1][3] = None  # shot clock missing
+    moments += [make_moment(i, shot_clock=24.0 - (i - 62) * 0.04) for i in range(62, 120)]
+    spans = segment_half_court(parse_game(make_game(moments)), _cfg())
+    assert [(s.start, s.stop) for s in spans] == [(1, 62), (62, 120)]
+
+
+def test_forward_fill() -> None:
+    nan = np.nan
+    out = forward_fill(np.array([nan, 1.0, nan, nan, 3.0, nan]))
+    np.testing.assert_array_equal(out, [nan, 1.0, 1.0, 1.0, 3.0, 3.0])
 
 
 def test_crossing_half_court_ends_span() -> None:
