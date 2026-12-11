@@ -94,6 +94,10 @@ def test_miss_then_offensive_rebound_gives_two_possessions() -> None:
     assert first.meta["shot_clock_start"] == "23.96"  # frame 1; the fixture's clock runs down
     assert first.meta["shot_clock_end"] == f"{24.0 - 199 * 0.04:.2f}"
     assert result.stats["kept"] == 2
+    assert [(c.event.eventnum, c.outcome) for c in result.candidates] == [
+        (10, "kept"),
+        (12, "kept"),
+    ]
 
 
 def test_defensive_rebound_then_live_ball_steal_on_right_side() -> None:
@@ -132,7 +136,8 @@ def test_foul_without_clock_stop_is_unresolved() -> None:
     game = game_from([{} for _ in range(250)])
     events = [event(31, MsgType.FOUL, frame=200, team=AWAY, action=11, lag_s=0.0)]
     boundaries, unresolved = find_boundaries(game, events, _cfg())
-    assert boundaries == [] and unresolved["foul"] == 1
+    assert boundaries == []
+    assert [(c.kind, c.outcome) for c in unresolved] == [("foul", "not_located")]
 
 
 def test_backcourt_frames_kept_and_halfcourt_minimum() -> None:
@@ -146,6 +151,9 @@ def test_backcourt_frames_kept_and_halfcourt_minimum() -> None:
     assert np.nanmax(poss.positions()[..., 0]) > 47  # backcourt kept
     result = segment_possessions(game, events, _cfg(min_halfcourt_s=8.0))  # only 7.2 s
     assert result.possessions == [] and result.stats["dropped_short_halfcourt"] == 1
+    (candidate,) = result.candidates
+    assert candidate.outcome == "short_halfcourt"
+    assert candidate.halfcourt_s is not None and 7.0 < candidate.halfcourt_s < 7.3
 
 
 def test_wrong_game_raises() -> None:

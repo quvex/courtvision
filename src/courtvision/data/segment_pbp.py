@@ -83,11 +83,29 @@ class Boundary:
     kind: str  # "made_fg" | "missed_fg" | "turnover" | "foul" | "period_end"
 
 
+@dataclass(frozen=True)
+class Candidate:
+    """What happened to one possession-ending PBP event (for the drop report).
+
+    ``outcome`` is one of ``kept``, ``not_located`` (no matching tracking frame),
+    ``no_live_play`` (no running-clock frames before it since the previous boundary),
+    ``offense_never_controls`` or ``short_halfcourt``.
+    """
+
+    event: PbpEvent
+    kind: str
+    outcome: str
+    end: int | None = None  # boundary frame, if located
+    run_start: int | None = None  # first frame of the live run that ends at ``end``
+    halfcourt_s: float | None = None
+
+
 @dataclass
 class PbpSegmentation:
     possessions: list[Possession]
     boundaries: list[Boundary]
     stats: dict[str, int] = field(default_factory=dict)
+    candidates: list[Candidate] = field(default_factory=list)  # in PBP order
 
 
 # ---------------------------------------------------------------------- per-frame helpers
@@ -199,16 +217,17 @@ BOUNDARY_KINDS: dict[int, str] = {
 
 def find_boundaries(
     game: RawGame, events: Sequence[PbpEvent], cfg: PbpSegmentConfig
-) -> tuple[list[Boundary], Counter[str]]:
+) -> tuple[list[Boundary], list[Candidate]]:
     """Locate every possession-ending PBP event in the tracking frames, in order.
 
-    Returns the boundaries and a counter of events that could not be located, by kind.
+    Returns the boundaries and the events that could not be located (as ``not_located``
+    candidates).
     """
     running = clock_running(game) & game.valid
     control = controlling_team(game, cfg)
     teams = sorted(game.teams)
     boundaries: list[Boundary] = []
-    unresolved: Counter[str] = Counter()
+    unresolved: list[Candidate] = []
     lo, period = 0, None
     for ev in events:
         kind = BOUNDARY_KINDS.get(ev.msg_type)
@@ -217,7 +236,7 @@ def find_boundaries(
         if ev.period != period:
             in_period = np.flatnonzero(game.period == ev.period)
             if len(in_period) == 0:
-                unresolved[kind] += 1
+                unresolved.append(Candidate(ev, kind, "not_located"))
                 continue
             period, lo = ev.period, int(in_period[0])
         end: int | None
@@ -230,7 +249,7 @@ def find_boundaries(
         else:
             maybe = offense_from_event(ev, teams)
             if maybe is None:
-                unresolved[kind] += 1
+                unresolved.append(Candidate(ev, kind, "not_located"))
                 continue
             offense = maybe
             if kind in ("made_fg", "missed_fg"):
@@ -244,7 +263,7 @@ def find_boundaries(
                 ):
                     end = find_steal(game, ev, lo, offense, control, cfg)
         if end is None or offense == NO_TEAM:
-            unresolved[kind] += 1
+            unresolved.append(Candidate(ev, kind, "not_located"))
             continue
         boundaries.append(Boundary(event=ev, end=end, offense=offense, kind=kind))
         lo = end + 1
@@ -308,7 +327,8 @@ def segment_possessions(
     shot_clock = forward_fill(game.shot_clock)
     seg_cfg = SegmentConfig(fps=cfg.fps, max_gap_ms=cfg.max_gap_ms)
 
-    stats: Counter[str] = Counter({f"unresolved_{k}": v for k, v in unresolved.items()})
+    stats: Counter[str] = Counter(f"unresolved_{c.kind}" for c in unresolved)
+    candidates: list[Candidate] = list(unresolved)
     possessions: list[Possession] = []
     prev_end: dict[int, int] = {}  # period -> previous boundary frame
     for b in boundaries:
@@ -324,10 +344,15 @@ def segment_possessions(
         start = live_start(b.end, lo, good, brk)
         if start is None:
             stats["dropped_no_live_play"] += 1
+            candidates.append(Candidate(b.event, b.kind, "no_live_play", end=b.end))
             continue
+        run_start = start
         has_ball = np.flatnonzero(control[start : b.end + 1] == b.offense)
         if len(has_ball) == 0:
             stats["dropped_offense_never_controls"] += 1
+            candidates.append(
+                Candidate(b.event, b.kind, "offense_never_controls", b.end, run_start)
+            )
             continue
         start += int(has_ball[0])
         stop = b.end + 1
@@ -337,6 +362,9 @@ def segment_possessions(
         )
         if halfcourt_s < cfg.min_halfcourt_s:
             stats["dropped_short_halfcourt"] += 1
+            candidates.append(
+                Candidate(b.event, b.kind, "short_halfcourt", b.end, run_start, halfcourt_s)
+            )
             continue
         assert entry is not None
         span = Span(start, stop, side)
@@ -363,4 +391,7 @@ def segment_possessions(
         )
         stats["kept"] += 1
         stats["offense_vote_disagrees"] += int(vote != b.offense)
-    return PbpSegmentation(possessions=possessions, boundaries=boundaries, stats=dict(stats))
+        candidates.append(Candidate(b.event, b.kind, "kept", b.end, run_start, halfcourt_s))
+    order = {id(ev): i for i, ev in enumerate(events)}
+    candidates.sort(key=lambda c: order[id(c.event)])
+    return PbpSegmentation(possessions, boundaries, dict(stats), candidates)

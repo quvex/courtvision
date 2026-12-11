@@ -22,6 +22,10 @@ def build_parser() -> argparse.ArgumentParser:
     dp.add_argument("--game-id", required=True, action="append", help="e.g. 0021500504")
     dp.add_argument("--out", type=Path, default=Path("data/raw/pbp"))
 
+    dr = sub.add_parser("data-report", help="table of kept / dropped play-by-play candidates")
+    dr.add_argument("--config", type=Path, default=Path("configs/m1_plots.yaml"))
+    dr.add_argument("--out", type=Path, default=Path("docs/data_report.md"))
+
     pp = sub.add_parser("plot-possessions", help="M1: segment games and plot random possessions")
     pp.add_argument("--config", type=Path, default=Path("configs/m1_plots.yaml"))
     return parser
@@ -43,6 +47,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         for game_id in args.game_id:
             print(download_pbp(game_id, args.out))
+        return 0
+    if args.command == "data-report":
+        from courtvision.data.report import write_report
+        from courtvision.viz.possession_plots import PlotConfig
+
+        cfg = PlotConfig.from_yaml(args.config)
+        if cfg.pbp_dir is None:
+            parser_error = f"{args.config} has no `pbp:` block; the report needs play-by-play"
+            raise SystemExit(parser_error)
+        print(write_report(cfg.games, cfg.pbp_dir, cfg.pbp, args.out))
         return 0
     if args.command == "plot-possessions":
         from courtvision.viz.possession_plots import run

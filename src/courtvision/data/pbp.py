@@ -38,8 +38,11 @@ class MsgType(IntEnum):
 
 # ``EVENTMSGACTIONTYPE`` of fouls committed by the offense (offensive foul, offensive charge).
 OFFENSIVE_FOUL_ACTIONS = frozenset({4, 26})
-# ``EVENTMSGACTIONTYPE`` of live-ball turnovers (bad pass, lost ball): the clock keeps running.
-LIVE_BALL_TURNOVER_ACTIONS = frozenset({1, 2})
+# ``EVENTMSGACTIONTYPE`` of live-ball turnovers (bad pass, lost ball, "Poss Lost Ball" steal):
+# the clock keeps running.
+LIVE_BALL_TURNOVER_ACTIONS = frozenset({1, 2, 41})
+# ``EVENTMSGACTIONTYPE`` of "Foul Turnover": the turnover logged alongside an offensive foul.
+FOUL_TURNOVER_ACTION = 5
 # ``PERSON1TYPE`` values meaning PLAYER1_ID holds a team id (team rebound, team turnover, ...).
 TEAM_PERSON_TYPES = frozenset({2, 3})
 
