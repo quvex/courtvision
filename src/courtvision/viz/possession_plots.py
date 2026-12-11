@@ -21,6 +21,7 @@ import yaml
 from courtvision.data.sportvu import (
     RawGame,
     SegmentConfig,
+    half_of,
     load_game,
     segment_half_court,
     segmentation_summary,
@@ -52,11 +53,6 @@ class PlotConfig:
             segment=SegmentConfig(**raw.get("segment", {})),
             explicit=[(str(e["game"]), int(e["possession_id"])) for e in raw.get("explicit", [])],
         )
-
-
-def half_of(period: int) -> int:
-    """Teams switch baskets at halftime: periods 1-2 -> half 1, 3-4 -> 2, each OT its own."""
-    return 1 if period <= 2 else 2 if period <= 4 else period - 2
 
 
 def direction_inconsistent(possessions: Sequence[Possession]) -> int:

@@ -179,6 +179,11 @@ def load_game(path: Path) -> RawGame:
 # ---------------------------------------------------------------------- segmentation
 
 
+def half_of(period: int) -> int:
+    """Teams switch baskets at halftime: periods 1-2 -> half 1, 3-4 -> 2, each OT its own."""
+    return 1 if period <= 2 else 2 if period <= 4 else period - 2
+
+
 def court_side(game: RawGame) -> IntArray:
     """Per frame: LEFT if ball and all 10 players have x < 47, RIGHT if all > 47, else MIXED."""
     xs = np.concatenate([game.xy[:, :, 0], game.ball[:, :1]], axis=1)  # (N, 11)
@@ -275,13 +280,22 @@ def _resample(t_src: FloatArray, values: FloatArray, t_dst: FloatArray) -> Float
 
 
 def to_possession(
-    game: RawGame, span: Span, possession_id: int, cfg: SegmentConfig | None = None
+    game: RawGame,
+    span: Span,
+    possession_id: int,
+    cfg: SegmentConfig | None = None,
+    *,
+    offense: int | None = None,
+    meta: Mapping[str, str] | None = None,
 ) -> Possession:
     """Convert a span into a :class:`Possession` resampled to ``cfg.fps``.
 
     Right-side spans are rotated 180 degrees about the centre of the court (``x -> 94 - x``,
     ``y -> 50 - y``) so the offense always attacks the left basket. A rotation, unlike a
     mirror, keeps the offense's left and right sides the same.
+
+    ``offense`` overrides the nearest-to-ball vote (:func:`assign_offense`), and ``meta`` is merged
+    into the possession's metadata.
     """
     cfg = cfg or SegmentConfig()
     sl = slice(span.start, span.stop)
@@ -297,7 +311,8 @@ def to_possession(
         ball[:, 0] = COURT_LENGTH_FT - ball[:, 0]
         ball[:, 1] = COURT_WIDTH_FT - ball[:, 1]
 
-    offense = assign_offense(game, span)
+    if offense is None:
+        offense = assign_offense(game, span)
     team_ids = game.team_ids[span.start]
     defense_candidates = {int(t) for t in team_ids} - {offense}
     defense = defense_candidates.pop()
@@ -323,6 +338,7 @@ def to_possession(
             "source": "sportvu",
             "side": "left" if span.side == LEFT else "right",
             "start_unix_ms": str(int(game.unix_ms[span.start])),
+            **(meta or {}),
         },
     )
 

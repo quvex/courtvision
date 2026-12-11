@@ -7,8 +7,10 @@ Coordinate convention
 ---------------------
 * Units are feet. ``x`` runs along the court length (0..94), ``y`` across it (0..50).
 * Every ``Possession`` is normalised so the offense attacks the basket at
-  ``(BASKET_X_FT, BASKET_Y_FT)``, the left end of the court. This keeps half-court
-  possessions in ``x`` from about 0 to 47.
+  ``(BASKET_X_FT, BASKET_Y_FT)``, the left end of the court (a 180-degree rotation for
+  possessions attacking the right basket). Half-court play lives in ``x`` from about 0 to 47;
+  possessions that keep backcourt frames (play-by-play segmentation) reach up to 94, and
+  ``meta["halfcourt_entry_frame"]`` marks where half-court play begins.
 * Missing observations are ``NaN``. A track always has one row per frame.
 """
 
