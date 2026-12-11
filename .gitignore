@@ -1,5 +1,5 @@
 # data, weights, video: never commit
-data/
+/data/
 *.mp4
 *.mov
 *.avi
@@ -25,3 +25,4 @@ build/
 # misc
 .DS_Store
 .ipynb_checkpoints/
+/experiments/
