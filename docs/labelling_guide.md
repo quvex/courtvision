@@ -112,6 +112,19 @@ is mixing two kinds of play.
 
 Notes can contain free text as well. Only these exact tags are counted.
 
+## The rule labeller's flash
+
+After you press `1`-`6`, the window shows for about a second what the rule-based labeller
+(Baseline 0) said about the possession you just labelled, with its reason. It is green if it
+matches you and orange if not. It is **never** shown before you answer.
+
+- Don't change your mind just because the rule disagrees: it is a crude baseline, and is
+  wrong often (it can't see facing direction, and handler detection can slip).
+- If the flash makes you realise you mis-pressed or missed something, press `b` and relabel
+  (the latest label counts).
+- If you notice your answers drifting towards the rule's, set `show_rule_after_label: false`
+  in `configs/m2_labels.yaml`.
+
 ## The unsure flag
 
 Press **U** to mark a label as unsure. You still pick the best label. Use it when:

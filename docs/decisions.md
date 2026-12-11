@@ -193,3 +193,32 @@ were taken without you during the 2026-12-10 overnight session.
   - `possession_id = <game_id>_<end EVENTNUM>` stays stable when segmentation changes.
   - Rechecks measure the labeller's own consistency, which is a ceiling for any model.
     Excluding recent ones avoids recall instead of re-judgement.
+
+## 2026-12-11: Rule-based auto-labeller is Baseline 0
+- **Decision:**
+  - `labels/rules.py` labels each possession with six documented rules, applied in order:
+    handoff, pick-and-roll, post-up, off-ball screen, isolation, then other. They work on the
+    last two ball-handler runs (the "up to one pass" rule), and each returns a short reason.
+  - Thresholds were fixed **before** any hand labels existed (`RuleConfig`, `RULES_VERSION = v1`).
+  - Post-up uses a proxy: the nearest defender is within 4 ft and closer to the basket than the
+    handler, and the handler moves slowly. Tracking data has no facing direction.
+  - `courtvision rule-label` writes `data/labels/rule_labels.csv`. First run on 439 possessions:
+    pick-and-roll 160 (36%), other 188 (43%: 146 closeouts, 42 long holds with no action),
+    off-ball screen 35, isolation 30, post-up 21, handoff 5.
+  - In the labelling tool the rule's answer is **never shown before** the human answers. It
+    flashes for about 1 s afterwards, and its label is stored in a `rule_label` column.
+  - **In M3, the rule labeller is "Baseline 0".** It is reported in every results table next to
+    majority class and k-NN, on the same leave-one-game-out folds, and every trained model must
+    beat it. If its thresholds are ever tuned on labels, that happens inside the training folds
+    only.
+- **Why:**
+  - A transparent, zero-training baseline shows how much of the task simple geometry already
+    solves.
+  - Flashing the answer afterwards surfaces disagreements (rule bugs, or labelling slips)
+    without anchoring the human's answer.
+- **Risks and mitigations:** seeing the rule may still pull later labels towards it.
+  `label-stats` reports agreement per block of 100 labels, so a steady rise is visible, and
+  `show_rule_after_label: false` turns the flash off.
+- **Alternatives:** no rule baseline (rejected: k-NN alone doesn't show what is easy); showing
+  the rule label as a suggestion before answering (rejected: anchoring bias would make the
+  labels measure the rule).

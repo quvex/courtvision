@@ -96,3 +96,6 @@ open experiments/2026-12-10-m1-plots/
   439 real possessions: 105 labels, a recheck block after 100 (excluding the 50 most recent),
   quit and resume mid-block. **Not yet tried interactively in the macOS window**; that needs a
   human at the keyboard.
+- **Rule-based auto-labeller (Baseline 0):** `courtvision rule-label`. On 439 possessions it gives
+  pick-and-roll 160, other 188, off-ball screen 35, isolation 30, post-up 21, handoff 5. It
+  flashes after each answer in the labelling tool and is compared in `label-stats`.

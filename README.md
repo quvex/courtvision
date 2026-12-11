@@ -79,7 +79,9 @@ Read `docs/labelling_guide.md` first. Then:
 
 ```bash
 uv run courtvision label         # opens the labelling window (config: configs/m2_labels.yaml)
-uv run courtvision label-stats   # label counts, unsure rate, note tags, recheck consistency
+uv run courtvision rule-label    # rule-based labels (Baseline 0) -> data/labels/rule_labels.csv
+uv run courtvision label-stats   # label counts, unsure rate, note tags, recheck consistency,
+                                 # agreement with the rules
 ```
 
 | Key | Action |
@@ -97,5 +99,7 @@ uv run courtvision label-stats   # label counts, unsure rate, note tags, recheck
   note`) after every key press, so quitting never loses work. Relabelling appends a new row; the
   latest one counts.
 - The order is shuffled across games with a fixed seed and saved in `data/labels/order.json`.
+- After each answer, the rule labeller's label and reason flash for about 1 s (never before you
+  answer); it is stored in the `rule_label` column.
 - After every 100 labels, 10 earlier possessions (not among the 50 most recent) come back
   without your earlier label, as a consistency check (`kind = recheck`).
