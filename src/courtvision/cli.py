@@ -25,6 +25,9 @@ def build_parser() -> argparse.ArgumentParser:
     lb = sub.add_parser("label", help="M2: open the labelling window")
     lb.add_argument("--config", type=Path, default=Path("configs/m2_labels.yaml"))
 
+    ls = sub.add_parser("label-stats", help="M2: label counts, note tags and self-consistency")
+    ls.add_argument("--config", type=Path, default=Path("configs/m2_labels.yaml"))
+
     dr = sub.add_parser("data-report", help="table of kept / dropped play-by-play candidates")
     dr.add_argument("--config", type=Path, default=Path("configs/m1_plots.yaml"))
     dr.add_argument("--out", type=Path, default=Path("docs/data_report.md"))
@@ -55,6 +58,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         from courtvision.labels.app import launch
 
         return launch(args.config)
+    if args.command == "label-stats":
+        from courtvision.labels.dataset import LabelConfig
+        from courtvision.labels.stats import summarize
+        from courtvision.labels.store import LabelStore
+
+        print(summarize(LabelStore(LabelConfig.from_yaml(args.config).labels_path).rows))
+        return 0
     if args.command == "data-report":
         from courtvision.data.report import write_report
         from courtvision.viz.possession_plots import PlotConfig
