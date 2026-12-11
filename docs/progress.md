@@ -83,4 +83,11 @@ open experiments/2026-12-10-m1-plots/
 - `fix(data)`: shot-clock resets across NaN values are now detected (504 Q4 8:50).
 - PBP download, parser and segmenter. `configs/m1_plots.yaml` now uses PBP boundaries:
   237 possessions, 0 direction inconsistencies, 1 offense-vote disagreement.
-- Next: B4 transition metrics, B5 gradient plots, B6 continuous screen features, then M2.
+- Added SAS@DET `0021500570` and OKC@HOU `0021500049`: 108 + 129 + 110 + 92 = 439 possessions.
+  All splits are grouped by game from now on.
+- B4: transition metrics logged in `summary.json`. The proposed flag catches 0/439, because the 5 s
+  minimum already removes transition. I recommend no extra filter.
+- B5: light-to-dark paths, full court when there are backcourt frames, axes no longer clip.
+- `fix(features)`: features use only the half-court part of each possession.
+- B6: continuous screen features. 18 features, all finite on 439 possessions, about 10 s to extract.
+- Next: M2 labelling tool + `docs/labelling_guide.md` (Part C of the plan).

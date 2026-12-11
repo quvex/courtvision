@@ -109,6 +109,10 @@ were taken without you during the 2026-12-10 overnight session.
   ball handler and the time spent within 4, 6 and 8 ft. The classifier learns the cutoff from labels.
 - **Why:** the 4 ft count was very sensitive to the threshold (44% → 84% of possessions from
   4 ft to 8 ft).
+- **Result:** on 439 possessions, the median closest approach is 3.8 ft (p90 8.6 ft). The median
+  time within 4 / 6 / 8 ft is 0.16 / 0.72 / 1.36 s. All features are finite.
+- **Related:** all features are now computed on the half-court part only (from
+  `halfcourt_entry_frame`), so the bring-up and inbound don't count.
 
 ## 2026-12-11: M2 label set (reviewed)
 - **Decision:** six labels: pick-and-roll, isolation, post-up, handoff, off-ball screen, other.
