@@ -1,6 +1,6 @@
 import pytest
 
-from courtvision.data.download import game_url, is_safe_member
+from courtvision.data.download import game_url, is_safe_member, pbp_url
 
 
 def test_game_url() -> None:
@@ -30,3 +30,13 @@ def test_game_url_rejects_bad_names(bad: str) -> None:
 )
 def test_is_safe_member(name: str, ok: bool) -> None:
     assert is_safe_member(name) is ok
+
+
+def test_pbp_url() -> None:
+    assert pbp_url("0021500504").endswith("/data/events/0021500504.csv")
+
+
+@pytest.mark.parametrize("bad", ["", "21500504", "../0021500504", "002150050a"])
+def test_pbp_url_rejects_bad_ids(bad: str) -> None:
+    with pytest.raises(ValueError):
+        pbp_url(bad)

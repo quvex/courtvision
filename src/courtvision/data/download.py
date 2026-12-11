@@ -3,6 +3,9 @@
 The 2015-16 SportVU logs are mirrored at
 https://github.com/linouk23/NBA-Player-Movements under ``data/2016.NBA.Raw.SportVU.Game.Logs/``.
 Each game is a ``.7z`` archive holding one JSON file of about 100 MB.
+
+Play-by-play CSVs for the same games come from
+https://github.com/sealneaward/nba-movement-data under ``data/events/<game_id>.csv``.
 """
 
 from __future__ import annotations
@@ -16,6 +19,8 @@ BASE_URL = (
     "https://github.com/linouk23/NBA-Player-Movements/raw/master/"
     "data/2016.NBA.Raw.SportVU.Game.Logs/"
 )
+PBP_BASE_URL = "https://raw.githubusercontent.com/sealneaward/nba-movement-data/master/data/events/"
+GAME_ID_RE = re.compile(r"^\d{10}$")  # e.g. "0021500504"
 # e.g. "01.01.2016.CHA.at.TOR"
 GAME_NAME_RE = re.compile(r"^\d{2}\.\d{2}\.\d{4}\.[A-Z]{3}\.at\.[A-Z]{3}$")
 
@@ -57,3 +62,23 @@ def download_game(game: str, out_dir: Path, *, overwrite: bool = False) -> Path:
             raise ValueError(f"expected exactly one JSON in {archive.name}, found {json_names}")
         z.extract(path=out_dir, targets=json_names)
     return out_dir / json_names[0]
+
+
+def pbp_url(game_id: str) -> str:
+    """Return the play-by-play CSV URL for a 10-digit NBA game id like ``0021500504``."""
+    if not GAME_ID_RE.match(game_id):
+        raise ValueError(f"game id must be 10 digits like '0021500504', got {game_id!r}")
+    return f"{PBP_BASE_URL}{game_id}.csv"
+
+
+def download_pbp(game_id: str, out_dir: Path, *, overwrite: bool = False) -> Path:
+    """Download one game's play-by-play CSV to ``out_dir/<game_id>.csv``."""
+    url = pbp_url(game_id)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{game_id}.csv"
+    if overwrite or not out.exists():
+        tmp = out.with_suffix(".part")
+        with urllib.request.urlopen(url, timeout=60) as resp, tmp.open("wb") as fh:
+            shutil.copyfileobj(resp, fh)
+        tmp.replace(out)
+    return out

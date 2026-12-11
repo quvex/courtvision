@@ -43,6 +43,18 @@ uv run courtvision download-sportvu --game 01.01.2016.CHA.at.TOR --game 01.02.20
 # -> data/raw/sportvu/0021500492.json, data/raw/sportvu/0021500504.json
 ```
 
+### Getting play-by-play
+
+Possession boundaries (shot, turnover, foul) and offense come from the NBA play-by-play for the
+same games, mirrored at
+[sealneaward/nba-movement-data](https://github.com/sealneaward/nba-movement-data)
+(`data/events/<game_id>.csv`, about 80 KB each):
+
+```bash
+uv run courtvision download-pbp --game-id 0021500492 --game-id 0021500504
+# -> data/raw/pbp/0021500492.csv, data/raw/pbp/0021500504.csv
+```
+
 ### M1: segment possessions and plot a sample
 
 ```bash

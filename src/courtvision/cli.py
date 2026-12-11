@@ -18,6 +18,10 @@ def build_parser() -> argparse.ArgumentParser:
     dl.add_argument("--game", required=True, action="append", help="e.g. 01.01.2016.CHA.at.TOR")
     dl.add_argument("--out", type=Path, default=Path("data/raw/sportvu"))
 
+    dp = sub.add_parser("download-pbp", help="download one game's play-by-play CSV")
+    dp.add_argument("--game-id", required=True, action="append", help="e.g. 0021500504")
+    dp.add_argument("--out", type=Path, default=Path("data/raw/pbp"))
+
     pp = sub.add_parser("plot-possessions", help="M1: segment games and plot random possessions")
     pp.add_argument("--config", type=Path, default=Path("configs/m1_plots.yaml"))
     return parser
@@ -33,6 +37,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         for game in args.game:
             print(download_game(game, args.out))
+        return 0
+    if args.command == "download-pbp":
+        from courtvision.data.download import download_pbp
+
+        for game_id in args.game_id:
+            print(download_pbp(game_id, args.out))
         return 0
     if args.command == "plot-possessions":
         from courtvision.viz.possession_plots import run
